@@ -29,7 +29,10 @@ class ClientConcurrencyTests(unittest.TestCase):
             return module.client()
 
         try:
-            with patch.object(module, "MongoClient", side_effect=construct) as constructor:
+            # settings reads the env at import time; another test may have imported it first without
+            # MONGODB_URI, so pin the value here instead of relying on test order.
+            with patch.object(module.settings, "MONGODB_URI", "mongodb://localhost:27017"), \
+                    patch.object(module, "MongoClient", side_effect=construct) as constructor:
                 with ThreadPoolExecutor(max_workers=8) as executor:
                     handles = list(executor.map(acquire, range(8)))
                 self.assertEqual(constructor.call_count, 1)
