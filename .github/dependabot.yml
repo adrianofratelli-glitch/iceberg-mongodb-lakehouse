@@ -14,6 +14,8 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "pymongo"  # teto declarado no manifesto
+        versions: [">=5"]
   - package-ecosystem: pip
     directory: "/backend"
     versioning-strategy: increase-if-necessary
@@ -27,6 +29,20 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "boto3"  # teto declarado no manifesto
+        versions: [">=2"]
+      - dependency-name: "fastapi"  # teto declarado no manifesto
+        versions: [">=1"]
+      - dependency-name: "httpx"  # teto declarado no manifesto
+        versions: [">=1"]
+      - dependency-name: "pymongo"  # teto declarado no manifesto
+        versions: [">=5"]
+      - dependency-name: "pytest"  # teto declarado no manifesto
+        versions: [">=10"]
+      - dependency-name: "urllib3"  # teto declarado no manifesto
+        versions: [">=3"]
+      - dependency-name: "uvicorn"  # teto declarado no manifesto
+        versions: [">=1"]
   - package-ecosystem: npm
     directory: "/frontend"
     versioning-strategy: increase-if-necessary
