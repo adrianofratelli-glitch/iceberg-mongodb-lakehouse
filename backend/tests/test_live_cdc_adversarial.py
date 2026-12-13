@@ -86,7 +86,7 @@ def test_unicode_and_dotted_keys_round_trip_through_the_change_stream(live):
     _, coll = live
     doc = {
         "_id": "U1",
-        "cliente​zw": 1,
+        "cliente\u200bzw": 1,
         "שלום": "rtl",
         "emoji\U0001f9ca": True,
         "a.b": "dotted",

@@ -104,8 +104,8 @@ def test_time_travel_athena_failure_is_502_with_message(monkeypatch):
 @pytest.mark.parametrize(
     "order_id",
     [
-        "PED-​001",          # zero-width space
-        "PED-‮100",          # RTL override
+        "PED-\u200b001",          # zero-width space
+        "PED-\u202e100",          # RTL override
         "PED-\U0001f9ca",         # emoji
         "PEDÍDO",                 # accented
         "$where",
