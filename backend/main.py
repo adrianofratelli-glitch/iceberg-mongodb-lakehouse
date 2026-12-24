@@ -13,7 +13,6 @@ from fastapi import FastAPI, HTTPException, Path as ApiPath
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
 import athena_side
 import lag_side
@@ -179,12 +178,6 @@ async def pedido(order_id: OrderId):
     except Exception as exc:  # noqa: BLE001 -- AwsUnavailable or Athena FAILED
         resposta["iceberg"] = {"erro": safe_error(exc)}
     return resposta
-
-
-class OperacaoResposta(BaseModel):
-    operacao: str
-    documento: dict | None = None
-    mensagem: str
 
 
 @app.post("/api/demo/{operacao}")

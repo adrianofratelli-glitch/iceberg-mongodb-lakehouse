@@ -54,23 +54,23 @@ Rotas em `backend/main.py`; cliente em `frontend/src/api.js:26-39`.
 
 | Tela / botão | Componente | Chamada HTTP | Handler | Função de negócio | Onde toca o MongoDB / AWS |
 |---|---|---|---|---|---|
-| Abrir a página (cards "duas metades", pill de estado) | `App.jsx:16-19` (`carregar`) | `GET /api/visao-geral` | `main.py:136` `visao_geral` | `mongo_side.py::overview` + `athena_side.py::counts` | Mongo: `count_documents`, 2x `aggregate` em `orders`, `count_documents` em `dlq` (`mongo_side.py:61-104`). Athena: `count(*)`/`count(DISTINCT _id)` (`athena_side.py:173`) |
-| Abrir a página (contagem de colunas) | `App.jsx:18` | `GET /api/schema` | `main.py:159` `schema` | `athena_side.py::table_columns` | Glue `get_table` (`athena_side.py:160`); sem Mongo |
-| Abrir a página (avisos de pré-requisito) | `App.jsx:23` | `GET /preflight` | `main.py:66` `preflight` (devolve `modo`/`resumo`) | `mongo_side.py::ping`, `post_images_enabled`, `dlq`; `athena_side.py::identity` | Mongo: `ping`, `list_collections` (`mongo_side.py:40`), `count_documents` em `dlq` |
-| Abrir a página (pill de lag do checkpoint) | `App.jsx:24, 82-88` | `GET /api/lag` | `main.py:273` `lag` | `lag_side.py::processor_lag` (`:136`) | Mongo: `find_one` ordenado por `$natural` em `local.oplog.rs` (`lag_side.py:119-121`) e `mongosh` externo `sp.<processor>.stats()` (`lag_side.py:41`) |
+| Abrir a página (cards "duas metades", pill de estado) | `App.jsx:16-19` (`carregar`) | `GET /api/visao-geral` | `main.py:135` `visao_geral` | `mongo_side.py::overview` + `athena_side.py::counts` | Mongo: `count_documents`, 2x `aggregate` em `orders`, `count_documents` em `dlq` (`mongo_side.py:61-104`). Athena: `count(*)`/`count(DISTINCT _id)` (`athena_side.py:173`) |
+| Abrir a página (contagem de colunas) | `App.jsx:18` | `GET /api/schema` | `main.py:158` `schema` | `athena_side.py::table_columns` | Glue `get_table` (`athena_side.py:160`); sem Mongo |
+| Abrir a página (avisos de pré-requisito) | `App.jsx:23` | `GET /preflight` | `main.py:65` `preflight` (devolve `modo`/`resumo`) | `mongo_side.py::ping`, `post_images_enabled`, `dlq`; `athena_side.py::identity` | Mongo: `ping`, `list_collections` (`mongo_side.py:40`), `count_documents` em `dlq` |
+| Abrir a página (pill de lag do checkpoint) | `App.jsx:24, 82-88` | `GET /api/lag` | `main.py:266` `lag` | `lag_side.py::processor_lag` (`:136`) | Mongo: `find_one` ordenado por `$natural` em `local.oplog.rs` (`lag_side.py:119-121`) e `mongosh` externo `sp.<processor>.stats()` (`lag_side.py:41`) |
 | Reconsulta automática a cada 8 s quando o Iceberg está fora | `App.jsx:34-44` | as mesmas rotas acima | idem | idem | idem |
-| "Corrigir agora" (aviso post-images) | `App.jsx:113` | `POST /api/corrigir/post-images` | `main.py:288` `corrigir_post_images` | `mongo_side.py::enable_post_images` (`:52`) | Mongo: `collMod` com `changeStreamPreAndPostImages` em `orders` |
-| INSERT | `CicloCdc.jsx:110-118` -> `executar` (`:73`) | `POST /api/demo/insert` | `main.py:190` `demo` | `mongo_side.py::demo_insert` (`:113`) | `replace_one(upsert)` em `orders` (`:129`) |
+| "Corrigir agora" (aviso post-images) | `App.jsx:113` | `POST /api/corrigir/post-images` | `main.py:281` `corrigir_post_images` | `mongo_side.py::enable_post_images` (`:52`) | Mongo: `collMod` com `changeStreamPreAndPostImages` em `orders` |
+| INSERT | `CicloCdc.jsx:110-118` -> `executar` (`:73`) | `POST /api/demo/insert` | `main.py:183` `demo` | `mongo_side.py::demo_insert` (`:113`) | `replace_one(upsert)` em `orders` (`:129`) |
 | UPDATE | idem | `POST /api/demo/update` | idem | `mongo_side.py::demo_update` (`:133`) | `update_one` `$set` + `find_one` em `orders`; 409 se não existir |
 | DELETE | idem | `POST /api/demo/delete` | idem | `mongo_side.py::demo_delete` (`:143`) | `delete_one` em `orders` |
 | CAMPO NOVO | idem | `POST /api/demo/schema` | idem | `mongo_side.py::demo_schema_field` (`:148`) | `replace_one(upsert)` do `PED-AOVIVO-002` com `fraudScore` (`:162`) |
-| Limpar | `CicloCdc.jsx:121` -> `resetar` (`:89`) | `POST /api/demo/reset` | `main.py:190` `demo` | `mongo_side.py::demo_reset` (`:166`) | `delete_many` dos 2 IDs ao vivo + `count_documents` em `orders` |
-| Polling após cada operação (a cada 3 s, até 40x) | `CicloCdc.jsx:34-60` (`esperarPropagacao`) | `GET /api/pedido/{order_id}` | `main.py:168` `pedido` | `mongo_side.py::find_order` + `athena_side.py::find_order` | Mongo `find_one` por `_id` (`mongo_side.py:108`); Athena `SELECT ... WHERE _id` (`athena_side.py:187`) |
-| "Ver query / chamada executada" | `QueryDetails.jsx` (usa `query_details` da resposta do `demo`) | nenhuma (dado vem da resposta do passo acima) | `main.py:255-271` monta `query_details` | texto montado em `main.py:228-254` (espelha as chamadas reais) | só exibição |
-| Time travel: abrir a seção | `TimeTravel.jsx:13-21` (`carregar`) | `GET /api/snapshots` | `main.py:301` `snapshots` | `athena_side.py::snapshots` (`:195`) | Athena em `"orders$snapshots"`; sem Mongo |
-| Time travel: clicar numa linha | `TimeTravel.jsx:23` (`consultar`) | `GET /api/snapshots/{snapshot_id}/pedido/{order_id}` | `main.py:309` `pedido_no_snapshot` | `athena_side.py::order_at_snapshot` (`:205`) | Athena `FOR VERSION AS OF`; sem Mongo |
-| Consultas analíticas: abrir a seção | `Consultas.jsx:13-15` | `GET /api/consultas` | `main.py:322` `consultas` | lista `sql/*.sql` (`_titulo`, `main.py:332`) | nenhum |
-| Consultas analíticas: botão de cada consulta | `Consultas.jsx:17` (`rodar`), botão `:38` | `POST /api/consultas/{id}` | `main.py:339` `rodar_consulta` | `athena_side.py::run_query` (`:75`) com o SQL do arquivo | Athena; sem Mongo |
+| Limpar | `CicloCdc.jsx:121` -> `resetar` (`:89`) | `POST /api/demo/reset` | `main.py:183` `demo` | `mongo_side.py::demo_reset` (`:166`) | `delete_many` dos 2 IDs ao vivo + `count_documents` em `orders` |
+| Polling após cada operação (a cada 3 s, até 40x) | `CicloCdc.jsx:34-60` (`esperarPropagacao`) | `GET /api/pedido/{order_id}` | `main.py:167` `pedido` | `mongo_side.py::find_order` + `athena_side.py::find_order` | Mongo `find_one` por `_id` (`mongo_side.py:108`); Athena `SELECT ... WHERE _id` (`athena_side.py:187`) |
+| "Ver query / chamada executada" | `QueryDetails.jsx` (usa `query_details` da resposta do `demo`) | nenhuma (dado vem da resposta do passo acima) | `main.py:248-264` monta `query_details` | texto montado em `main.py:221-247` (espelha as chamadas reais) | só exibição |
+| Time travel: abrir a seção | `TimeTravel.jsx:13-21` (`carregar`) | `GET /api/snapshots` | `main.py:294` `snapshots` | `athena_side.py::snapshots` (`:195`) | Athena em `"orders$snapshots"`; sem Mongo |
+| Time travel: clicar numa linha | `TimeTravel.jsx:23` (`consultar`) | `GET /api/snapshots/{snapshot_id}/pedido/{order_id}` | `main.py:302` `pedido_no_snapshot` | `athena_side.py::order_at_snapshot` (`:205`) | Athena `FOR VERSION AS OF`; sem Mongo |
+| Consultas analíticas: abrir a seção | `Consultas.jsx:13-15` | `GET /api/consultas` | `main.py:315` `consultas` | lista `sql/*.sql` (`_titulo`, `main.py:325`) | nenhum |
+| Consultas analíticas: botão de cada consulta | `Consultas.jsx:17` (`rodar`), botão `:38` | `POST /api/consultas/{id}` | `main.py:332` `rodar_consulta` | `athena_side.py::run_query` (`:75`) com o SQL do arquivo | Athena; sem Mongo |
 
 Observação: não há upload, chat nem rota de login. Os botões de "reset completo com 5.000 pedidos" só existem na linha de comando (`scripts/reset_demo.py`); o "Limpar" da UI remove só os 2 pedidos ao vivo.
 
@@ -118,16 +118,16 @@ Consultas Athena (não são Mongo): `sql/01..08` e as de `backend/athena_side.py
 ## 5. "Quero mexer em..."
 
 - Texto/botões do ciclo CDC -> `frontend/src/components/CicloCdc.jsx` (`PASSOS`, linha 6).
-- O pedido que o INSERT/UPDATE cria (campos, valores) -> `backend/mongo_side.py::demo_insert` (:113) e `demo_update` (:133); e o espelho exibido em `backend/main.py:228-254` (`calls`).
+- O pedido que o INSERT/UPDATE cria (campos, valores) -> `backend/mongo_side.py::demo_insert` (:113) e `demo_update` (:133); e o espelho exibido em `backend/main.py:221-247` (`calls`).
 - Os IDs dos pedidos ao vivo -> `backend/settings.py` (`LIVE_ORDER_ID`, `SCHEMA_ORDER_ID`); a UI repete `PED-AOVIVO-001` em `TimeTravel.jsx:27`.
-- Uma consulta analítica -> edite o arquivo em `sql/` (aparece sozinha na UI; título = primeiro comentário `--`). Rota: `backend/main.py:322-357`.
+- Uma consulta analítica -> edite o arquivo em `sql/` (aparece sozinha na UI; título = primeiro comentário `--`). Rota: `backend/main.py:315-350`.
 - Adicionar uma rota -> `backend/main.py` + método em `frontend/src/api.js:26`.
 - Query do card MongoDB -> `backend/mongo_side.py::overview` (:61).
 - Quantidade/formato do seed -> `scripts/seed_orders.py` (`SEED_COUNT`, âncora de data em `DEFAULT_ANCHOR`).
 - O pipeline do CDC (o que vira linha no Iceberg) -> `stream-processing/create_processor.js` (`pipeline`, :160+); depois reiniciar com `restart_processor.js` e `rebuild_table.py`.
 - Limiares do alerta de lag -> `backend/lag_side.py::processor_lag` (:136).
 - Tempo/limite do polling da UI -> `CicloCdc.jsx` (`LIMITE_TENTATIVAS`, `INTERVALO_MS`, :33-34).
-- Mudar porta -> `start.sh` (:35-71), `frontend/vite.config.js`, CORS em `backend/main.py:26`.
+- Mudar porta -> `start.sh` (:35-71), `frontend/vite.config.js`, CORS em `backend/main.py:25`.
 - Estado da pill (convergido/propagando/duplicada) -> `frontend/src/App.jsx` (`estado`, :56).
 - Máscara de erro -> `backend/main.py::safe_error` (:48).
 

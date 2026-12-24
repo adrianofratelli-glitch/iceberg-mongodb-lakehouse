@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove código sem uso: `OperacaoResposta`. Sem mudança de comportamento.
 - `backend/lake_probe.py`: mede o circuito MongoDB → processor → Iceberg → Athena (p50/p95, timeouts, bytes escaneados); teste live `LIVE_LAKE=1`.
 - `POST /api/demo/{op}` só afirma o commit no MongoDB (`propagacao: "aguardando_confirmacao"`); `/preflight` ganha `modo` e `resumo`.
 - README: status GA do `$iceberg`, catálogos, particionamento e limites; DELETE deixa de ser apresentado como direito ao esquecimento.
